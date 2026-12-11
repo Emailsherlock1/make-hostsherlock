@@ -1,0 +1,21 @@
+[
+  {
+    "label": "Email verification",
+    "modules": [
+      "verifyEmail",
+      "verifyBatch"
+    ]
+  },
+  {
+    "label": "Account",
+    "modules": [
+      "getCredits"
+    ]
+  },
+  {
+    "label": "Other",
+    "modules": [
+      "makeApiCall"
+    ]
+  }
+]

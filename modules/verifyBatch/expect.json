@@ -1,0 +1,38 @@
+[
+  {
+    "name": "emails",
+    "type": "array",
+    "label": "Emails",
+    "required": true,
+    "spec": {
+      "type": "text",
+      "label": "Email"
+    },
+    "validate": {
+      "minItems": 1,
+      "maxItems": 100
+    },
+    "help": "Up to 100 addresses. The batch checks syntax and DNS right away. An address that still needs the mailbox check comes back as `unknown` with reason `verification_pending` while the check runs. Call Verify an Email for that address a few seconds later to read the final result. To work on each result separately, add an Iterator on `Results`."
+  },
+  {
+    "name": "mode",
+    "type": "select",
+    "label": "Mode",
+    "default": "standard",
+    "help": "Quick checks syntax and DNS only and spends no credits. Standard adds the mailbox check (1 credit). Enhanced also tests for catch-all (3 credits).",
+    "options": [
+      {
+        "label": "Quick",
+        "value": "quick"
+      },
+      {
+        "label": "Standard",
+        "value": "standard"
+      },
+      {
+        "label": "Enhanced",
+        "value": "enhanced"
+      }
+    ]
+  }
+]

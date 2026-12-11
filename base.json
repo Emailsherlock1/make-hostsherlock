@@ -1,0 +1,40 @@
+{
+  "baseUrl": "https://api.emailsherlock.com",
+  "headers": {
+    "x-api-key": "{{connection.apiKey}}"
+  },
+  "response": {
+    "error": {
+      "message": "[{{statusCode}}] {{ifempty(body.error.message, 'The HostSherlock API returned an error.')}}",
+      "400": {
+        "type": "DataError",
+        "message": "[{{statusCode}}] {{ifempty(body.error.message, 'The request body was not valid.')}}"
+      },
+      "401": {
+        "type": "InvalidAccessTokenError",
+        "message": "[{{statusCode}}] The API key was rejected. Check the key in your HostSherlock connection. You manage keys at hostsherlock.com/api."
+      },
+      "402": {
+        "message": "[{{statusCode}}] Not enough credits for this request. Top up or change your plan at hostsherlock.com/api."
+      },
+      "403": {
+        "message": "[{{statusCode}}] {{ifempty(body.error.message, 'This API key is not allowed to call this endpoint.')}}"
+      },
+      "422": {
+        "type": "DataError",
+        "message": "[{{statusCode}}] {{ifempty(body.error.message, 'The request was rejected.')}}"
+      },
+      "429": {
+        "message": "[{{statusCode}}] Rate limit exceeded. Wait for the number of seconds in the Retry-After response header, or raise your plan limits."
+      },
+      "503": {
+        "message": "[{{statusCode}}] Verification is temporarily unavailable. The credits for this call were refunded. Retry later."
+      }
+    }
+  },
+  "log": {
+    "sanitize": [
+      "request.headers.x-api-key"
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "upload": "node scripts/upload.mjs",
+    "scenarios:build": "node scripts/build-scenarios.mjs",
+    "scenarios:run": "node scripts/run-scenarios.mjs"
+  },
+  "dependencies": {
+    "@makehq/sdk": "1.8.1"
+  }
+}

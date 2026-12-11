@@ -1,0 +1,56 @@
+[
+  {
+    "name": "credits",
+    "type": "collection",
+    "label": "Credits",
+    "spec": [
+      {
+        "name": "total",
+        "type": "number",
+        "label": "Total"
+      },
+      {
+        "name": "purchased",
+        "type": "number",
+        "label": "Purchased"
+      },
+      {
+        "name": "gifted",
+        "type": "number",
+        "label": "Gifted"
+      }
+    ]
+  },
+  {
+    "name": "rate_limit",
+    "type": "collection",
+    "label": "Rate limit",
+    "spec": [
+      {
+        "name": "limit",
+        "type": "number",
+        "label": "Requests per minute"
+      },
+      {
+        "name": "remaining",
+        "type": "number",
+        "label": "Requests left in this minute"
+      },
+      {
+        "name": "reset",
+        "type": "date",
+        "label": "Window resets at"
+      }
+    ]
+  },
+  {
+    "name": "plan",
+    "type": "text",
+    "label": "Plan"
+  },
+  {
+    "name": "sandbox",
+    "type": "boolean",
+    "label": "Sandbox key"
+  }
+]

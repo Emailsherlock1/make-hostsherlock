@@ -1,0 +1,31 @@
+{
+  "url": "https://api.emailsherlock.com/v1/credits",
+  "method": "GET",
+  "headers": {
+    "x-api-key": "{{parameters.apiKey}}"
+  },
+  "response": {
+    "metadata": {
+      "type": "text",
+      "value": "{{if(body.sandbox, 'Sandbox key', ifempty(body.plan, 'Live key'))}}"
+    },
+    "error": {
+      "message": "[{{statusCode}}] {{ifempty(body.error.message, 'The HostSherlock API returned an error.')}}",
+      "401": {
+        "type": "InvalidAccessTokenError",
+        "message": "[{{statusCode}}] The API key was rejected. Check the key in your HostSherlock connection. You manage keys at hostsherlock.com/api."
+      },
+      "403": {
+        "message": "[{{statusCode}}] {{ifempty(body.error.message, 'This API key is not allowed to call this endpoint.')}}"
+      },
+      "429": {
+        "message": "[{{statusCode}}] Rate limit exceeded. Wait for the number of seconds in the Retry-After response header, or raise your plan limits."
+      }
+    }
+  },
+  "log": {
+    "sanitize": [
+      "request.headers.x-api-key"
+    ]
+  }
+}

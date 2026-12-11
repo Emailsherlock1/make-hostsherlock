@@ -1,0 +1,14 @@
+{
+  "credits": {
+    "total": 1240,
+    "purchased": 1000,
+    "gifted": 240
+  },
+  "rate_limit": {
+    "limit": 60,
+    "remaining": 59,
+    "reset": "2026-12-11T11:13:24.000Z"
+  },
+  "plan": "Free",
+  "sandbox": true
+}

@@ -1,0 +1,13 @@
+{
+  "app": {
+    "name": "hostsherlock-email-verify-pftlic",
+    "version": 1
+  },
+  "connection": "hostsherlock-email-verify-pftlic",
+  "team": 3964381,
+  "sandboxConnection": 13877633,
+  "scenarios": {
+    "HostSherlock: all modules": 9124593,
+    "HostSherlock: API error": 9124594
+  }
+}

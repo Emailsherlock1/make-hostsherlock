@@ -1,0 +1,48 @@
+{
+  "email": "valid@example.com",
+  "result": "valid",
+  "deliverable": true,
+  "reason": "mailbox_accepts",
+  "mx": true,
+  "mx_record": "mx1.example.com",
+  "disposable": false,
+  "role": false,
+  "catch_all": false,
+  "free_email": false,
+  "relay": false,
+  "relay_provider": null,
+  "parked": false,
+  "spam_trap": false,
+  "spam_trap_type": null,
+  "suggested_correction": null,
+  "smtp_diagnosis": null,
+  "score": 0.95,
+  "freshness": "fresh",
+  "checked_at": "2026-12-11T11:13:24+00:00",
+  "domain": {
+    "name": "example.com",
+    "types": [
+      "company"
+    ],
+    "score": 8.7,
+    "spf": true,
+    "dkim": true,
+    "dmarc": true,
+    "dmarc_policy": "quarantine",
+    "mta_sts": false,
+    "tls_rpt": false,
+    "bimi": false,
+    "dane": false,
+    "blacklists": 0,
+    "dnssec": "secure",
+    "caa": true,
+    "blocked": false,
+    "blocked_label": null
+  },
+  "decision": {
+    "recommendation": "allow",
+    "reasons": [
+      "mailbox_accepts"
+    ]
+  }
+}

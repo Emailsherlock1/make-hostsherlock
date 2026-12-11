@@ -1,0 +1,6 @@
+{
+  "type": "universal",
+  "label": "Make an API Call",
+  "description": "Performs an authorized call to any HostSherlock API endpoint.",
+  "crud": null
+}

@@ -1,0 +1,6 @@
+{
+  "type": "action",
+  "label": "Verify an Email",
+  "description": "Checks one email address and returns the verdict with domain details.",
+  "crud": "read"
+}

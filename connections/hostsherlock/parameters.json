@@ -1,0 +1,9 @@
+[
+  {
+    "name": "apiKey",
+    "type": "password",
+    "label": "API key",
+    "required": true,
+    "help": "Create a key at [hostsherlock.com/api](https://www.hostsherlock.com/api). Live keys start with `es_live_`. A key that starts with `es_test_` runs in sandbox mode: fixed test results, no credits spent."
+  }
+]

@@ -1,0 +1,212 @@
+[
+  {
+    "name": "email",
+    "type": "text",
+    "label": "Email"
+  },
+  {
+    "name": "result",
+    "type": "text",
+    "label": "Result"
+  },
+  {
+    "name": "deliverable",
+    "type": "boolean",
+    "label": "Deliverable"
+  },
+  {
+    "name": "reason",
+    "type": "text",
+    "label": "Reason"
+  },
+  {
+    "name": "decision",
+    "type": "collection",
+    "label": "Decision",
+    "spec": [
+      {
+        "name": "recommendation",
+        "type": "text",
+        "label": "Recommendation"
+      },
+      {
+        "name": "reasons",
+        "type": "array",
+        "label": "Reasons",
+        "spec": {
+          "type": "text"
+        }
+      }
+    ]
+  },
+  {
+    "name": "score",
+    "type": "number",
+    "label": "Score (0 to 1)"
+  },
+  {
+    "name": "mx",
+    "type": "boolean",
+    "label": "Mail route found"
+  },
+  {
+    "name": "mx_record",
+    "type": "text",
+    "label": "Mail server"
+  },
+  {
+    "name": "disposable",
+    "type": "boolean",
+    "label": "Disposable"
+  },
+  {
+    "name": "role",
+    "type": "boolean",
+    "label": "Role address"
+  },
+  {
+    "name": "catch_all",
+    "type": "boolean",
+    "label": "Catch-all"
+  },
+  {
+    "name": "free_email",
+    "type": "boolean",
+    "label": "Free email provider"
+  },
+  {
+    "name": "relay",
+    "type": "boolean",
+    "label": "Relay or alias service"
+  },
+  {
+    "name": "relay_provider",
+    "type": "text",
+    "label": "Relay provider"
+  },
+  {
+    "name": "parked",
+    "type": "boolean",
+    "label": "Parked domain"
+  },
+  {
+    "name": "spam_trap",
+    "type": "boolean",
+    "label": "Spam trap"
+  },
+  {
+    "name": "spam_trap_type",
+    "type": "text",
+    "label": "Spam trap type"
+  },
+  {
+    "name": "suggested_correction",
+    "type": "text",
+    "label": "Suggested correction"
+  },
+  {
+    "name": "smtp_diagnosis",
+    "type": "text",
+    "label": "SMTP diagnosis"
+  },
+  {
+    "name": "freshness",
+    "type": "text",
+    "label": "Freshness"
+  },
+  {
+    "name": "checked_at",
+    "type": "date",
+    "label": "Checked at"
+  },
+  {
+    "name": "domain",
+    "type": "collection",
+    "label": "Domain",
+    "spec": [
+      {
+        "name": "name",
+        "type": "text",
+        "label": "Domain"
+      },
+      {
+        "name": "types",
+        "type": "array",
+        "label": "Domain types",
+        "spec": {
+          "type": "text"
+        }
+      },
+      {
+        "name": "score",
+        "type": "number",
+        "label": "Domain score (0 to 10)"
+      },
+      {
+        "name": "spf",
+        "type": "boolean",
+        "label": "SPF record found"
+      },
+      {
+        "name": "dkim",
+        "type": "boolean",
+        "label": "DKIM key found at a common selector"
+      },
+      {
+        "name": "dmarc",
+        "type": "boolean",
+        "label": "DMARC record found"
+      },
+      {
+        "name": "dmarc_policy",
+        "type": "text",
+        "label": "DMARC policy"
+      },
+      {
+        "name": "mta_sts",
+        "type": "boolean",
+        "label": "MTA-STS policy found"
+      },
+      {
+        "name": "tls_rpt",
+        "type": "boolean",
+        "label": "TLS-RPT record found"
+      },
+      {
+        "name": "bimi",
+        "type": "boolean",
+        "label": "BIMI record found"
+      },
+      {
+        "name": "dane",
+        "type": "boolean",
+        "label": "DANE records found"
+      },
+      {
+        "name": "blacklists",
+        "type": "number",
+        "label": "Blacklist listings"
+      },
+      {
+        "name": "dnssec",
+        "type": "text",
+        "label": "DNSSEC status"
+      },
+      {
+        "name": "caa",
+        "type": "boolean",
+        "label": "CAA record found"
+      },
+      {
+        "name": "blocked",
+        "type": "boolean",
+        "label": "On the HostSherlock blocklist"
+      },
+      {
+        "name": "blocked_label",
+        "type": "text",
+        "label": "Blocklist reason"
+      }
+    ]
+  }
+]
