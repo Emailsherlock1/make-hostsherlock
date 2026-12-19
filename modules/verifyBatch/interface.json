@@ -127,6 +127,11 @@
           "label": "Checked at"
         },
         {
+          "name": "degraded",
+          "type": "boolean",
+          "label": "Not checked (Email Guard quota used up)"
+        },
+        {
           "name": "domain",
           "type": "collection",
           "label": "Domain",

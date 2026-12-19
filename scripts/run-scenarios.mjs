@@ -29,6 +29,8 @@ for (const [name, id] of Object.entries(app.scenarios)) {
       d = await make.executions.getDetail(id, r.executionId);
     }
     console.log(`${name}: ${d.status}${d.error ? ` (${d.error.name}: ${d.error.message})` : ''}`);
+    // The log URL is what the review reply links to.
+    console.log(`  https://${zone}/${app.team}/scenarios/${id}/logs/${r.executionId}`);
     await make.scenarios.deactivate(id);
   } catch (e) { console.log(`${name}: ERR ${e.statusCode} ${String(e.message).slice(0, 300)}`); }
 }

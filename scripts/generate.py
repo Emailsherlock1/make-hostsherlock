@@ -93,6 +93,9 @@ RESULT_SPEC = [
     {"name": "smtp_diagnosis", "type": "text", "label": "SMTP diagnosis"},
     {"name": "freshness", "type": "text", "label": "Freshness"},
     {"name": "checked_at", "type": "date", "label": "Checked at"},
+    # degraded is true only for an Email Guard key whose monthly quota is used
+    # up; then nothing was checked. A regular API key always gets false.
+    {"name": "degraded", "type": "boolean", "label": "Not checked (Email Guard quota used up)"},
     {"name": "domain", "type": "collection", "label": "Domain", "spec": DOMAIN_SPEC},
 ]
 MODE = {
