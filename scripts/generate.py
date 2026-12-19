@@ -108,25 +108,12 @@ MODE = {
 # The API sends checked_at as ISO 8601 with offset (docs/api.md), or null when
 # no check ran. Null passes through, so Make gets an empty date, not a parse error.
 ISO = 'YYYY-MM-DDTHH:mm:ssZ'
-CHECKED_AT = f"{{{{if(body.checked_at, parseDate(body.checked_at, '{ISO}'), body.checked_at)}}}}"
-
-# Custom IML functions: name -> JavaScript source. Each one is written to
-# functions/<name>.js and uploaded by scripts/upload.mjs.
-FUNCTIONS = {
-    # checked_at sits inside results[], which plain IML cannot map item by item.
-    'parseResults': f"""function parseResults(results) {{
-  if (!Array.isArray(results)) return results;
-  return results.map((item) => {{
-    if (!item || !item.checked_at) return item;
-    return {{ ...item, checked_at: iml.parseDate(item.checked_at, '{ISO}') }};
-  }});
-}}
-""",
-}
-os.makedirs(os.path.join(root, 'functions'), exist_ok=True)
-for fname, code in FUNCTIONS.items():
-    with open(os.path.join(root, 'functions', f'{fname}.js'), 'w') as f:
-        f.write(code)
+def result_output(src):
+    """One verify result with checked_at parsed; src is `body` or `item`."""
+    return {
+        "{{...}}": f"{{{{omit({src}, 'checked_at')}}}}",
+        "checked_at": f"{{{{if({src}.checked_at, parseDate({src}.checked_at, '{ISO}'), {src}.checked_at)}}}}",
+    }
 
 def module(name, meta, api, expect, interface, samples):
     d = f'modules/{name}'
@@ -140,20 +127,21 @@ def module(name, meta, api, expect, interface, samples):
 
 module('verifyEmail',
     {"type": "action", "label": "Verify an email", "description": "Checks one email address and returns the verdict with domain details.", "crud": "read"},
-    {"url": "/v1/verify/single", "method": "POST", "body": "{{parameters}}", "response": {"output": {
-        "{{...}}": "{{omit(body, 'checked_at')}}",
-        "checked_at": CHECKED_AT,
-    }}},
+    {"url": "/v1/verify/single", "method": "POST", "body": "{{parameters}}", "response": {"output": result_output('body')}},
     [{"name": "email", "type": "text", "label": "Email", "required": True,
       "help": "The address to check, for example `jane@example.com`. Malformed addresses are accepted and come back as `invalid`."}, MODE],
     RESULT_SPEC, None)
 
 module('verifyBatch',
     {"type": "action", "label": "Verify a batch of emails", "description": "Checks up to 100 email addresses in one call and returns one result per address.", "crud": "read"},
-    {"url": "/v1/verify/batch", "method": "POST", "body": "{{parameters}}", "response": {"output": {
-        "{{...}}": "{{omit(body, 'results')}}",
-        "results": "{{parseResults(body.results)}}",
-    }}},
+    {"url": "/v1/verify/batch", "method": "POST", "body": "{{parameters}}", # checked_at sits inside results[]: iterate runs output once per result,
+    # and wrapper puts the parsed results back into one bundle. Custom IML
+    # functions would do the same, but Make enables them only on request.
+    "response": {
+        "iterate": "{{body.results}}",
+        "output": result_output('item'),
+        "wrapper": {"{{...}}": "{{omit(body, 'results')}}", "results": "{{output}}"},
+    }},
     [{"name": "emails", "type": "array", "label": "Emails", "required": True, "spec": {"type": "text", "label": "Email"},
       "validate": {"minItems": 1, "maxItems": 100},
       "help": "Up to 100 addresses. The batch checks syntax and DNS right away. An address that still needs the mailbox check comes back as `unknown` with reason `verification_pending` while the check runs. Call Verify an email for that address a few seconds later to read the final result. To work on each result separately, add an Iterator on `Results`."}, MODE],

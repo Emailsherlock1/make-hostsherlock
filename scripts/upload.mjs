@@ -1,5 +1,5 @@
 import { Make } from '@makehq/sdk';
-import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import { loadEnv } from './env.mjs';
 
@@ -70,18 +70,7 @@ for (const sec of ['api', 'parameters']) {
   if (!same(await make.sdk.connections.getSection(CONN, sec), src)) problems.push(`connection ${sec} readback differs`);
 }
 
-// 4. Custom IML functions (functions/<name>.js), before the modules that call them
-const fnDir = `${SRC}/functions`;
-const localFns = existsSync(fnDir) ? readdirSync(fnDir).filter((f) => f.endsWith('.js')).map((f) => f.slice(0, -3)) : [];
-const remoteFns = new Set((await make.sdk.functions.list(APP, V)).map((f) => f.name));
-for (const fn of localFns) {
-  if (!remoteFns.has(fn)) await step(`create function ${fn}`, () => make.sdk.functions.create(APP, V, { name: fn }));
-  const code = read(`functions/${fn}.js`);
-  await step(`function ${fn} code set`, () => make.sdk.functions.setCode(APP, V, fn, code));
-  if ((await make.sdk.functions.getCode(APP, V, fn)).trim() !== code.trim()) problems.push(`function ${fn} readback differs`);
-}
-
-// 5. Modules
+// 4. Modules
 const TYPE = { action: 4, search: 9, universal: 12 };
 const existingModules = new Set((await make.sdk.modules.list(APP, V)).map((m) => m.name));
 for (const mod of ['verifyEmail', 'verifyBatch', 'getCredits', 'makeApiCall']) {
@@ -108,7 +97,7 @@ for (const mod of ['verifyEmail', 'verifyBatch', 'getCredits', 'makeApiCall']) {
   if (m.label !== meta.label || m.description !== meta.description) problems.push(`${mod} label readback differs`);
 }
 
-// 6. Groups and icon
+// 5. Groups and icon
 const groups = read('groups.json');
 await step('groups set', () => make.sdk.apps.setSection(APP, V, 'groups', groups));
 if (!same(await make.sdk.apps.getSection(APP, V, 'groups'), groups)) problems.push('groups readback differs');

@@ -3,9 +3,14 @@
   "method": "POST",
   "body": "{{parameters}}",
   "response": {
+    "iterate": "{{body.results}}",
     "output": {
+      "{{...}}": "{{omit(item, 'checked_at')}}",
+      "checked_at": "{{if(item.checked_at, parseDate(item.checked_at, 'YYYY-MM-DDTHH:mm:ssZ'), item.checked_at)}}"
+    },
+    "wrapper": {
       "{{...}}": "{{omit(body, 'results')}}",
-      "results": "{{parseResults(body.results)}}"
+      "results": "{{output}}"
     }
   }
 }
