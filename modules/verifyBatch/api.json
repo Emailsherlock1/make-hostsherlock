@@ -3,6 +3,9 @@
   "method": "POST",
   "body": "{{parameters}}",
   "response": {
-    "output": "{{body}}"
+    "output": {
+      "{{...}}": "{{omit(body, 'results')}}",
+      "results": "{{parseResults(body.results)}}"
+    }
   }
 }

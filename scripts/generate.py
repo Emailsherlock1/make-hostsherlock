@@ -105,6 +105,29 @@ MODE = {
     ],
 }
 
+# The API sends checked_at as ISO 8601 with offset (docs/api.md), or null when
+# no check ran. Null passes through, so Make gets an empty date, not a parse error.
+ISO = 'YYYY-MM-DDTHH:mm:ssZ'
+CHECKED_AT = f"{{{{if(body.checked_at, parseDate(body.checked_at, '{ISO}'), body.checked_at)}}}}"
+
+# Custom IML functions: name -> JavaScript source. Each one is written to
+# functions/<name>.js and uploaded by scripts/upload.mjs.
+FUNCTIONS = {
+    # checked_at sits inside results[], which plain IML cannot map item by item.
+    'parseResults': f"""function parseResults(results) {{
+  if (!Array.isArray(results)) return results;
+  return results.map((item) => {{
+    if (!item || !item.checked_at) return item;
+    return {{ ...item, checked_at: iml.parseDate(item.checked_at, '{ISO}') }};
+  }});
+}}
+""",
+}
+os.makedirs(os.path.join(root, 'functions'), exist_ok=True)
+for fname, code in FUNCTIONS.items():
+    with open(os.path.join(root, 'functions', f'{fname}.js'), 'w') as f:
+        f.write(code)
+
 def module(name, meta, api, expect, interface, samples):
     d = f'modules/{name}'
     w(f'{d}/metadata.json', meta)
@@ -116,33 +139,38 @@ def module(name, meta, api, expect, interface, samples):
         w(f'{d}/samples.json', samples)
 
 module('verifyEmail',
-    {"type": "action", "label": "Verify an Email", "description": "Checks one email address and returns the verdict with domain details.", "crud": "read"},
-    {"url": "/v1/verify/single", "method": "POST", "body": "{{parameters}}", "response": {"output": "{{body}}"}},
+    {"type": "action", "label": "Verify an email", "description": "Checks one email address and returns the verdict with domain details.", "crud": "read"},
+    {"url": "/v1/verify/single", "method": "POST", "body": "{{parameters}}", "response": {"output": {
+        "{{...}}": "{{omit(body, 'checked_at')}}",
+        "checked_at": CHECKED_AT,
+    }}},
     [{"name": "email", "type": "text", "label": "Email", "required": True,
       "help": "The address to check, for example `jane@example.com`. Malformed addresses are accepted and come back as `invalid`."}, MODE],
     RESULT_SPEC, None)
 
 module('verifyBatch',
-    {"type": "action", "label": "Verify a Batch", "description": "Checks up to 100 email addresses in one call and returns one result per address.", "crud": "read"},
-    {"url": "/v1/verify/batch", "method": "POST", "body": "{{parameters}}", "response": {"output": "{{body}}"}},
+    {"type": "action", "label": "Verify a batch of emails", "description": "Checks up to 100 email addresses in one call and returns one result per address.", "crud": "read"},
+    {"url": "/v1/verify/batch", "method": "POST", "body": "{{parameters}}", "response": {"output": {
+        "{{...}}": "{{omit(body, 'results')}}",
+        "results": "{{parseResults(body.results)}}",
+    }}},
     [{"name": "emails", "type": "array", "label": "Emails", "required": True, "spec": {"type": "text", "label": "Email"},
       "validate": {"minItems": 1, "maxItems": 100},
-      "help": "Up to 100 addresses. The batch checks syntax and DNS right away. An address that still needs the mailbox check comes back as `unknown` with reason `verification_pending` while the check runs. Call Verify an Email for that address a few seconds later to read the final result. To work on each result separately, add an Iterator on `Results`."}, MODE],
+      "help": "Up to 100 addresses. The batch checks syntax and DNS right away. An address that still needs the mailbox check comes back as `unknown` with reason `verification_pending` while the check runs. Call Verify an email for that address a few seconds later to read the final result. To work on each result separately, add an Iterator on `Results`."}, MODE],
     [{"name": "results", "type": "array", "label": "Results", "spec": {"type": "collection", "spec":
         RESULT_SPEC + [{"name": "error", "type": "text", "label": "Error for this address"}]}}],
     None)
 
 module('getCredits',
-    {"type": "action", "label": "Get Credits", "description": "Returns the credit balance and rate limit of your API key. Spends no credits.", "crud": "read"},
+    {"type": "action", "label": "Get credits", "description": "Returns the credit balance and rate limit of your API key. Spends no credits.", "crud": "read"},
+    # Every field of the body passes through; only rate_limit.reset (Unix
+    # seconds, PublicApiGuardSubscriber) is parsed into a date.
     {"url": "/v1/credits", "method": "GET", "response": {"output": {
-        "credits": "{{body.credits}}",
+        "{{...}}": "{{omit(body, 'rate_limit')}}",
         "rate_limit": {
-            "limit": "{{body.rate_limit.limit}}",
-            "remaining": "{{body.rate_limit.remaining}}",
+            "{{...}}": "{{omit(body.rate_limit, 'reset')}}",
             "reset": "{{parseDate(body.rate_limit.reset, 'X')}}",
         },
-        "plan": "{{body.plan}}",
-        "sandbox": "{{body.sandbox}}",
     }}},
     [],
     [
@@ -163,7 +191,7 @@ module('getCredits',
 
 KV = [{"name": "key", "type": "text", "label": "Key"}, {"name": "value", "type": "text", "label": "Value"}]
 module('makeApiCall',
-    {"type": "universal", "label": "Make an API Call", "description": "Performs an authorized call to any HostSherlock API endpoint.", "crud": None},
+    {"type": "universal", "label": "Make an API call", "description": "Performs an arbitrary authorized API call.", "crud": None},
     {"url": "https://api.emailsherlock.com/{{replace(parameters.url, '/^//', emptystring)}}", "method": "{{parameters.method}}",
      "qs": {"{{...}}": "{{toCollection(parameters.qs, 'key', 'value')}}"},
      "headers": {"{{...}}": "{{toCollection(parameters.headers, 'key', 'value')}}"},
@@ -171,12 +199,12 @@ module('makeApiCall',
      "response": {"output": {"body": "{{body}}", "headers": "{{headers}}", "statusCode": "{{statusCode}}"}}},
     [
         {"name": "url", "type": "text", "label": "URL", "required": True,
-         "help": "A path relative to `https://api.emailsherlock.com`, for example `/v1/verify/jobs`. The full reference is at [hostsherlock.com/api/docs](https://www.hostsherlock.com/api/docs)."},
+         "help": "Enter a path relative to `https://api.emailsherlock.com`.\nFor example: `/v1/credits`"},
         {"name": "method", "type": "select", "label": "Method", "required": True, "default": "GET",
          "options": [{"label": m, "value": m} for m in ["GET", "POST", "PUT", "PATCH", "DELETE"]]},
         {"name": "headers", "type": "array", "label": "Headers", "spec": KV,
          "default": [{"key": "Content-Type", "value": "application/json"}],
-         "help": "The API key header is added for you."},
+         "help": "You don't have to add authorization headers; we already did that for you."},
         {"name": "qs", "type": "array", "label": "Query string", "spec": KV},
         {"name": "body", "type": "any", "label": "Body", "help": "A JSON body, for example `{\"emails\": [\"jane@example.com\"]}`."},
     ],

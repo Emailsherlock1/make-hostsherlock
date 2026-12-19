@@ -1,6 +1,6 @@
 {
   "type": "action",
-  "label": "Verify a Batch",
+  "label": "Verify a batch of emails",
   "description": "Checks up to 100 email addresses in one call and returns one result per address.",
   "crud": "read"
 }

@@ -12,7 +12,7 @@
       "minItems": 1,
       "maxItems": 100
     },
-    "help": "Up to 100 addresses. The batch checks syntax and DNS right away. An address that still needs the mailbox check comes back as `unknown` with reason `verification_pending` while the check runs. Call Verify an Email for that address a few seconds later to read the final result. To work on each result separately, add an Iterator on `Results`."
+    "help": "Up to 100 addresses. The batch checks syntax and DNS right away. An address that still needs the mailbox check comes back as `unknown` with reason `verification_pending` while the check runs. Call Verify an email for that address a few seconds later to read the final result. To work on each result separately, add an Iterator on `Results`."
   },
   {
     "name": "mode",

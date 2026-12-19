@@ -1,5 +1,5 @@
 import { Make } from '@makehq/sdk';
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import { loadEnv } from './env.mjs';
 
@@ -43,7 +43,10 @@ if (!state.app) {
 const { name: APP, version: V } = state.app;
 const full = await step('get app', () => make.sdk.apps.get(APP, V, { cols: ['*'] }));
 log('     public', full.public, 'approved', full.approved, 'language', full.language, 'theme', full.theme);
-if (full.public !== false) throw new Error('app is not private, stopping before writes');
+// Published (invite link) but not yet approved is the review state: edits are
+// what the reviewer asks for. Once Make approves the app, changes go through a
+// new version, so stop before writing into an approved one.
+if (full.approved !== false) throw new Error('app is approved, stopping before writes');
 
 // 2. Base
 const base = read('base.json');
@@ -67,7 +70,18 @@ for (const sec of ['api', 'parameters']) {
   if (!same(await make.sdk.connections.getSection(CONN, sec), src)) problems.push(`connection ${sec} readback differs`);
 }
 
-// 4. Modules
+// 4. Custom IML functions (functions/<name>.js), before the modules that call them
+const fnDir = `${SRC}/functions`;
+const localFns = existsSync(fnDir) ? readdirSync(fnDir).filter((f) => f.endsWith('.js')).map((f) => f.slice(0, -3)) : [];
+const remoteFns = new Set((await make.sdk.functions.list(APP, V)).map((f) => f.name));
+for (const fn of localFns) {
+  if (!remoteFns.has(fn)) await step(`create function ${fn}`, () => make.sdk.functions.create(APP, V, { name: fn }));
+  const code = read(`functions/${fn}.js`);
+  await step(`function ${fn} code set`, () => make.sdk.functions.setCode(APP, V, fn, code));
+  if ((await make.sdk.functions.getCode(APP, V, fn)).trim() !== code.trim()) problems.push(`function ${fn} readback differs`);
+}
+
+// 5. Modules
 const TYPE = { action: 4, search: 9, universal: 12 };
 const existingModules = new Set((await make.sdk.modules.list(APP, V)).map((m) => m.name));
 for (const mod of ['verifyEmail', 'verifyBatch', 'getCredits', 'makeApiCall']) {
@@ -76,6 +90,12 @@ for (const mod of ['verifyEmail', 'verifyBatch', 'getCredits', 'makeApiCall']) {
     const body = { name: mod, typeId: TYPE[meta.type], label: meta.label, description: meta.description, connection: CONN };
     if (meta.crud) body.crud = meta.crud;
     await step(`create module ${mod}`, () => make.sdk.modules.create(APP, V, body));
+  } else {
+    // Label and description are form fields, not sections: update them in place.
+    const cur = await make.sdk.modules.get(APP, V, mod);
+    if (cur.label !== meta.label || cur.description !== meta.description) {
+      await step(`${mod} label set`, () => make.sdk.modules.update(APP, V, mod, { label: meta.label, description: meta.description }));
+    }
   }
   for (const sec of ['api', 'parameters', 'expect', 'interface', 'samples']) {
     const src = read(`modules/${mod}/${sec}.json`);
@@ -85,9 +105,10 @@ for (const mod of ['verifyEmail', 'verifyBatch', 'getCredits', 'makeApiCall']) {
   const m = await make.sdk.modules.get(APP, V, mod);
   log('     ', JSON.stringify({ name: m.name, typeId: m.typeId, crud: m.crud, connection: m.connection, public: m.public }));
   if (m.connection !== CONN) problems.push(`${mod} not bound to ${CONN}`);
+  if (m.label !== meta.label || m.description !== meta.description) problems.push(`${mod} label readback differs`);
 }
 
-// 5. Groups and icon
+// 6. Groups and icon
 const groups = read('groups.json');
 await step('groups set', () => make.sdk.apps.setSection(APP, V, 'groups', groups));
 if (!same(await make.sdk.apps.getSection(APP, V, 'groups'), groups)) problems.push('groups readback differs');
