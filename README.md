@@ -190,6 +190,11 @@ Run `npm run scenarios:run` right before you submit: the reviewer reads the
 execution logs, and Make deletes them after the plan's retention period.
 `npm run scenarios:build` recreates or updates both scenarios from blueprints.
 
+`scenarios:run` prints the log URL of each run. The API returns only status and
+counts, not bundle contents, so whether a field arrives typed (a date marked
+**D**, not raw text) can only be checked in the Make UI: open the log and click
+the bubble above the module.
+
 | Field | Value |
 |---|---|
 | Author name | HostSherlock |
