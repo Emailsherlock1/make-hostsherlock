@@ -3,14 +3,11 @@
   "method": "GET",
   "response": {
     "output": {
-      "credits": "{{body.credits}}",
+      "{{...}}": "{{omit(body, 'rate_limit')}}",
       "rate_limit": {
-        "limit": "{{body.rate_limit.limit}}",
-        "remaining": "{{body.rate_limit.remaining}}",
+        "{{...}}": "{{omit(body.rate_limit, 'reset')}}",
         "reset": "{{parseDate(body.rate_limit.reset, 'X')}}"
-      },
-      "plan": "{{body.plan}}",
-      "sandbox": "{{body.sandbox}}"
+      }
     }
   }
 }

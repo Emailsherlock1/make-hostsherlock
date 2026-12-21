@@ -4,7 +4,7 @@
     "type": "text",
     "label": "URL",
     "required": true,
-    "help": "A path relative to `https://api.emailsherlock.com`, for example `/v1/verify/jobs`. The full reference is at [hostsherlock.com/api/docs](https://www.hostsherlock.com/api/docs)."
+    "help": "Enter a path relative to `https://api.emailsherlock.com`.\nFor example: `/v1/credits`"
   },
   {
     "name": "method",
@@ -57,7 +57,7 @@
         "value": "application/json"
       }
     ],
-    "help": "The API key header is added for you."
+    "help": "You don't have to add authorization headers; we already did that for you."
   },
   {
     "name": "qs",

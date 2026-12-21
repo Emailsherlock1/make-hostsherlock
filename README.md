@@ -8,10 +8,10 @@ fallback. API reference: https://www.hostsherlock.com/api/docs
 
 | Module | Type | Endpoint |
 |---|---|---|
-| Verify an Email | Action | `POST /v1/verify/single` |
-| Verify a Batch | Action | `POST /v1/verify/batch` (up to 100 addresses) |
-| Get Credits | Action | `GET /v1/credits` (spends no credits) |
-| Make an API Call | Universal (REST) | any path under `https://api.emailsherlock.com` |
+| Verify an email | Action | `POST /v1/verify/single` |
+| Verify a batch of emails | Action | `POST /v1/verify/batch` (up to 100 addresses) |
+| Get credits | Action | `GET /v1/credits` (spends no credits) |
+| Make an API call | Universal (REST) | any path under `https://api.emailsherlock.com` |
 
 The connection takes one API key and checks it with `GET /v1/credits`.
 Every request sends it in the `X-API-Key` header, and the logs mask it.
@@ -27,9 +27,32 @@ name, so a re-run updates the same app instead of creating a second one.
 2. `npm install`, then `npm run upload`.
 
 The script sets the Base, the connection, every module section, the groups and
-the logo, reads each section back and compares it with the local file. It
-creates the app private and stops if Make reports it as public. It never
-publishes the app, creates a connection with a key, or runs a scenario.
+the logo, updates module labels and descriptions, reads each section back and
+compares it with the local file. It creates the app private, and it stops
+before any write once Make reports the app as approved (an approved app takes
+changes through a new version). It never publishes the app, creates a
+connection with a key, or runs a scenario.
+
+## Dates
+
+Make wants every date parsed. `checked_at` (ISO 8601 with offset, or null) is
+parsed with `parseDate(…, 'YYYY-MM-DDTHH:mm:ssZ')`; null passes through as an
+empty value. In Verify a batch of emails it sits inside `results[]`, so the
+module uses `iterate` over `body.results`, parses each item in `output`, and
+`wrapper` returns the parsed list as `results` in one bundle. Custom IML
+functions would do the same, but Make enables them only on request (the API
+answers 403). Get credits passes the whole body through and parses
+`rate_limit.reset` (Unix seconds) with `'X'`.
+
+## Pending results
+
+Verify a batch of emails checks syntax and DNS right away and returns an
+address that still needs the mailbox check as `unknown` with reason
+`verification_pending`. Its help names two ways to a final result: Verify an
+email for that address a few seconds later, or a job through Make an API call
+(`POST /v1/verify/jobs`, then `GET /v1/verify/jobs/{id}` until `completed`).
+There is no job module: whether a polling module fits Make's time limits waits
+on a measurement of real job durations (EM-5779, decided in EM-5696).
 
 ## Layout
 
@@ -89,10 +112,10 @@ for every module.
 
 | Name | Type | Label | Description |
 |---|---|---|---|
-| `verifyEmail` | Action | Verify an Email | Checks one email address and returns the verdict with domain details. |
-| `verifyBatch` | Action | Verify a Batch | Checks up to 100 email addresses in one call and returns one result per address. |
-| `getCredits` | Action | Get Credits | Returns the credit balance and rate limit of your API key. Spends no credits. |
-| `makeApiCall` | Universal, REST | Make an API Call | Performs an authorized call to any HostSherlock API endpoint. |
+| `verifyEmail` | Action | Verify an email | Checks one email address and returns the verdict with domain details. |
+| `verifyBatch` | Action | Verify a batch of emails | Checks up to 100 email addresses in one call and returns one result per address. |
+| `getCredits` | Action | Get credits | Returns the credit balance and rate limit of your API key. Spends no credits. |
+| `makeApiCall` | Universal, REST | Make an API call | Performs an arbitrary authorized API call. |
 
 Then fill each module's tabs from its folder: Communication ← `api.json`,
 Static parameters ← `parameters.json`, Mappable parameters ← `expect.json`,
@@ -102,22 +125,22 @@ If the editor offers module groups, use `groups.json`.
 
 ## 5. The `verification_pending` pattern
 
-Verify a Batch checks syntax and DNS right away. An address that still needs
+Verify a batch of emails checks syntax and DNS right away. An address that still needs
 the mailbox check comes back as `result = unknown`,
 `reason = verification_pending`, and the check keeps running on our side. A
 second call for the same address a few seconds later reads the cached result.
 
 In a scenario:
 
-1. Verify a Batch
+1. Verify a batch of emails
 2. Iterator on `Results`
 3. Filter: `Reason` equal to `verification_pending`
 4. Tools → Sleep, 5 seconds
-5. Verify an Email with the iterator's `Email`
+5. Verify an email with the iterator's `Email`
 
 The modules do not retry on their own on purpose: on the free plan every
 verify call is billed, and a hidden retry would spend credits the user never
-saw. Verify an Email runs the mailbox check synchronously, so it rarely
+saw. Verify an email runs the mailbox check synchronously, so it rarely
 returns `verification_pending`.
 
 ## 6. Test scenarios for the Make review
@@ -140,14 +163,14 @@ billed, and no personal data reaches the logs.
 
 **Scenario "All modules"** (Run once, it has to finish without errors):
 
-1. Get Credits
-2. Verify an Email: `valid@example.com`
-3. Verify a Batch: `valid@example.com`, `pending@example.com`, `disposable@example.com`, `nope@`
-4. Iterator on `Results`, Filter `Reason` = `verification_pending`, Sleep 5 s, Verify an Email with `Email`.
+1. Get credits
+2. Verify an email: `valid@example.com`
+3. Verify a batch of emails: `valid@example.com`, `pending@example.com`, `disposable@example.com`, `nope@`
+4. Iterator on `Results`, Filter `Reason` = `verification_pending`, Sleep 5 s, Verify an email with `Email`.
    The sandbox is stateless, so `pending@` stays pending there; on a live key the second call returns the final result.
-5. Make an API Call: `GET /v1/credits`
+5. Make an API call: `GET /v1/credits`
 
-**Scenario "API error"**: Verify an Email with `servererror@example.com`.
+**Scenario "API error"**: Verify an email with `servererror@example.com`.
 It stops with `[503] Verification is temporarily unavailable…`.
 
 Run "All modules" once more with a live key (`es_live_…`) before you submit,
@@ -186,14 +209,14 @@ Description, if the form asks for one:
 > unknown), the reason behind it, a suggested correction for common typos, and
 > the sending domain's setup: SPF, DKIM, DMARC, MTA-STS and blocklist listings.
 >
-> - Verify an Email: checks one address. Quick mode checks syntax and DNS and
+> - Verify an email: checks one address. Quick mode checks syntax and DNS and
 >   spends no credits, Standard adds the mailbox check (1 credit), Enhanced also
 >   tests for catch-all (3 credits).
-> - Verify a Batch: checks up to 100 addresses in one call. An address that
+> - Verify a batch of emails: checks up to 100 addresses in one call. An address that
 >   still needs the mailbox check comes back as unknown with reason
->   verification_pending; check it again a few seconds later with Verify an Email.
-> - Get Credits: returns the credit balance and rate limit of your key.
-> - Make an API Call: calls any HostSherlock API endpoint with your key.
+>   verification_pending; check it again a few seconds later with Verify an email.
+> - Get credits: returns the credit balance and rate limit of your key.
+> - Make an API call: calls any HostSherlock API endpoint with your key.
 >
 > You need a HostSherlock API key from hostsherlock.com/api. A test key
 > (es_test_) returns fixed results and spends no credits.

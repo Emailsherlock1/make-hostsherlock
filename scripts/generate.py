@@ -93,6 +93,9 @@ RESULT_SPEC = [
     {"name": "smtp_diagnosis", "type": "text", "label": "SMTP diagnosis"},
     {"name": "freshness", "type": "text", "label": "Freshness"},
     {"name": "checked_at", "type": "date", "label": "Checked at"},
+    # degraded is true only for an Email Guard key whose monthly quota is used
+    # up; then nothing was checked. A regular API key always gets false.
+    {"name": "degraded", "type": "boolean", "label": "Not checked (Email Guard quota used up)"},
     {"name": "domain", "type": "collection", "label": "Domain", "spec": DOMAIN_SPEC},
 ]
 MODE = {
@@ -105,6 +108,16 @@ MODE = {
     ],
 }
 
+# The API sends checked_at as ISO 8601 with offset (docs/api.md), or null when
+# no check ran. Null passes through, so Make gets an empty date, not a parse error.
+ISO = 'YYYY-MM-DDTHH:mm:ssZ'
+def result_output(src):
+    """One verify result with checked_at parsed; src is `body` or `item`."""
+    return {
+        "{{...}}": f"{{{{omit({src}, 'checked_at')}}}}",
+        "checked_at": f"{{{{if({src}.checked_at, parseDate({src}.checked_at, '{ISO}'), {src}.checked_at)}}}}",
+    }
+
 def module(name, meta, api, expect, interface, samples):
     d = f'modules/{name}'
     w(f'{d}/metadata.json', meta)
@@ -116,33 +129,43 @@ def module(name, meta, api, expect, interface, samples):
         w(f'{d}/samples.json', samples)
 
 module('verifyEmail',
-    {"type": "action", "label": "Verify an Email", "description": "Checks one email address and returns the verdict with domain details.", "crud": "read"},
-    {"url": "/v1/verify/single", "method": "POST", "body": "{{parameters}}", "response": {"output": "{{body}}"}},
+    {"type": "action", "label": "Verify an email", "description": "Checks one email address and returns the verdict with domain details.", "crud": "read"},
+    {"url": "/v1/verify/single", "method": "POST", "body": "{{parameters}}", "response": {"output": result_output('body')}},
     [{"name": "email", "type": "text", "label": "Email", "required": True,
       "help": "The address to check, for example `jane@example.com`. Malformed addresses are accepted and come back as `invalid`."}, MODE],
     RESULT_SPEC, None)
 
 module('verifyBatch',
-    {"type": "action", "label": "Verify a Batch", "description": "Checks up to 100 email addresses in one call and returns one result per address.", "crud": "read"},
-    {"url": "/v1/verify/batch", "method": "POST", "body": "{{parameters}}", "response": {"output": "{{body}}"}},
+    {"type": "action", "label": "Verify a batch of emails", "description": "Checks up to 100 email addresses in one call and returns one result per address.", "crud": "read"},
+    {"url": "/v1/verify/batch", "method": "POST", "body": "{{parameters}}", # checked_at sits inside results[]: iterate runs output once per result,
+    # and wrapper puts the parsed results back into one bundle. Custom IML
+    # functions would do the same, but Make enables them only on request.
+    "response": {
+        "iterate": "{{body.results}}",
+        "output": result_output('item'),
+        "wrapper": {"{{...}}": "{{omit(body, 'results')}}", "results": "{{output}}"},
+    }},
     [{"name": "emails", "type": "array", "label": "Emails", "required": True, "spec": {"type": "text", "label": "Email"},
       "validate": {"minItems": 1, "maxItems": 100},
-      "help": "Up to 100 addresses. The batch checks syntax and DNS right away. An address that still needs the mailbox check comes back as `unknown` with reason `verification_pending` while the check runs. Call Verify an Email for that address a few seconds later to read the final result. To work on each result separately, add an Iterator on `Results`."}, MODE],
+      # The job paragraph answers Make's review question 6 (EM-5696): no job
+      # module for now, the help points to the job flow through Make an API call.
+      "help": "Up to 100 addresses. The batch checks syntax and DNS right away. An address that still needs the mailbox check comes back as `unknown` with reason `verification_pending` while the check runs. Call Verify an email for that address a few seconds later to read the final result. In mode Standard that call is free on a paid plan; on the free plan it uses one of your free checks for the month, then 1 credit.\n\n"
+              "For final results on a whole list, start a job with Make an API call: `POST /v1/verify/jobs` with the body `{\"emails\": [...]}` (up to 10,000 addresses). Then call `GET /v1/verify/jobs/{id}` with the returned `id` until `status` is `completed`, and read `results`. Checking the status is free. A job costs nothing on a paid plan; on the free plan it costs 1 credit per address, from the first address on.\n\n"
+              "To work on each result separately, add an Iterator on `Results`."}, MODE],
     [{"name": "results", "type": "array", "label": "Results", "spec": {"type": "collection", "spec":
         RESULT_SPEC + [{"name": "error", "type": "text", "label": "Error for this address"}]}}],
     None)
 
 module('getCredits',
-    {"type": "action", "label": "Get Credits", "description": "Returns the credit balance and rate limit of your API key. Spends no credits.", "crud": "read"},
+    {"type": "action", "label": "Get credits", "description": "Returns the credit balance and rate limit of your API key. Spends no credits.", "crud": "read"},
+    # Every field of the body passes through; only rate_limit.reset (Unix
+    # seconds, PublicApiGuardSubscriber) is parsed into a date.
     {"url": "/v1/credits", "method": "GET", "response": {"output": {
-        "credits": "{{body.credits}}",
+        "{{...}}": "{{omit(body, 'rate_limit')}}",
         "rate_limit": {
-            "limit": "{{body.rate_limit.limit}}",
-            "remaining": "{{body.rate_limit.remaining}}",
+            "{{...}}": "{{omit(body.rate_limit, 'reset')}}",
             "reset": "{{parseDate(body.rate_limit.reset, 'X')}}",
         },
-        "plan": "{{body.plan}}",
-        "sandbox": "{{body.sandbox}}",
     }}},
     [],
     [
@@ -163,7 +186,7 @@ module('getCredits',
 
 KV = [{"name": "key", "type": "text", "label": "Key"}, {"name": "value", "type": "text", "label": "Value"}]
 module('makeApiCall',
-    {"type": "universal", "label": "Make an API Call", "description": "Performs an authorized call to any HostSherlock API endpoint.", "crud": None},
+    {"type": "universal", "label": "Make an API call", "description": "Performs an arbitrary authorized API call.", "crud": None},
     {"url": "https://api.emailsherlock.com/{{replace(parameters.url, '/^//', emptystring)}}", "method": "{{parameters.method}}",
      "qs": {"{{...}}": "{{toCollection(parameters.qs, 'key', 'value')}}"},
      "headers": {"{{...}}": "{{toCollection(parameters.headers, 'key', 'value')}}"},
@@ -171,12 +194,12 @@ module('makeApiCall',
      "response": {"output": {"body": "{{body}}", "headers": "{{headers}}", "statusCode": "{{statusCode}}"}}},
     [
         {"name": "url", "type": "text", "label": "URL", "required": True,
-         "help": "A path relative to `https://api.emailsherlock.com`, for example `/v1/verify/jobs`. The full reference is at [hostsherlock.com/api/docs](https://www.hostsherlock.com/api/docs)."},
+         "help": "Enter a path relative to `https://api.emailsherlock.com`.\nFor example: `/v1/credits`"},
         {"name": "method", "type": "select", "label": "Method", "required": True, "default": "GET",
          "options": [{"label": m, "value": m} for m in ["GET", "POST", "PUT", "PATCH", "DELETE"]]},
         {"name": "headers", "type": "array", "label": "Headers", "spec": KV,
          "default": [{"key": "Content-Type", "value": "application/json"}],
-         "help": "The API key header is added for you."},
+         "help": "You don't have to add authorization headers; we already did that for you."},
         {"name": "qs", "type": "array", "label": "Query string", "spec": KV},
         {"name": "body", "type": "any", "label": "Body", "help": "A JSON body, for example `{\"emails\": [\"jane@example.com\"]}`."},
     ],

@@ -1,6 +1,6 @@
 {
   "type": "action",
-  "label": "Get Credits",
+  "label": "Get credits",
   "description": "Returns the credit balance and rate limit of your API key. Spends no credits.",
   "crud": "read"
 }
