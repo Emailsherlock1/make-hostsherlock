@@ -147,7 +147,11 @@ module('verifyBatch',
     }},
     [{"name": "emails", "type": "array", "label": "Emails", "required": True, "spec": {"type": "text", "label": "Email"},
       "validate": {"minItems": 1, "maxItems": 100},
-      "help": "Up to 100 addresses. The batch checks syntax and DNS right away. An address that still needs the mailbox check comes back as `unknown` with reason `verification_pending` while the check runs. Call Verify an email for that address a few seconds later to read the final result. To work on each result separately, add an Iterator on `Results`."}, MODE],
+      # The job paragraph answers Make's review question 6 (EM-5696): no job
+      # module for now, the help points to the job flow through Make an API call.
+      "help": "Up to 100 addresses. The batch checks syntax and DNS right away. An address that still needs the mailbox check comes back as `unknown` with reason `verification_pending` while the check runs. Call Verify an email for that address a few seconds later to read the final result. In mode Standard that call is free on a paid plan; on the free plan it uses one of your free checks for the month, then 1 credit.\n\n"
+              "For final results on a whole list, start a job with Make an API call: `POST /v1/verify/jobs` with the body `{\"emails\": [...]}` (up to 10,000 addresses). Then call `GET /v1/verify/jobs/{id}` with the returned `id` until `status` is `completed`, and read `results`. Checking the status is free. A job costs nothing on a paid plan; on the free plan it costs 1 credit per address, from the first address on.\n\n"
+              "To work on each result separately, add an Iterator on `Results`."}, MODE],
     [{"name": "results", "type": "array", "label": "Results", "spec": {"type": "collection", "spec":
         RESULT_SPEC + [{"name": "error", "type": "text", "label": "Error for this address"}]}}],
     None)

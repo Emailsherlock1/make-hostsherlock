@@ -44,6 +44,16 @@ functions would do the same, but Make enables them only on request (the API
 answers 403). Get credits passes the whole body through and parses
 `rate_limit.reset` (Unix seconds) with `'X'`.
 
+## Pending results
+
+Verify a batch of emails checks syntax and DNS right away and returns an
+address that still needs the mailbox check as `unknown` with reason
+`verification_pending`. Its help names two ways to a final result: Verify an
+email for that address a few seconds later, or a job through Make an API call
+(`POST /v1/verify/jobs`, then `GET /v1/verify/jobs/{id}` until `completed`).
+There is no job module: whether a polling module fits Make's time limits waits
+on a measurement of real job durations (EM-5779, decided in EM-5696).
+
 ## Layout
 
 ```
