@@ -51,8 +51,11 @@ address that still needs the mailbox check as `unknown` with reason
 `verification_pending`. Its help names two ways to a final result: Verify an
 email for that address a few seconds later, or a job through Make an API call
 (`POST /v1/verify/jobs`, then `GET /v1/verify/jobs/{id}` until `completed`).
-There is no job module: whether a polling module fits Make's time limits waits
-on a measurement of real job durations (EM-5779, decided in EM-5696).
+There is no job module, and a polling one does not fit (EM-5779): a module's
+`repeat` runs inside the module timeout (40 s, at most 300 s for the whole
+app), while bulk jobs of 1-100 addresses took 264 s at p90 and 101-1,000
+addresses 540 s. The pattern that fits is a webhook on job completion feeding
+a Custom webhook trigger, parked as EM-5785 until the job API has users.
 
 ## Layout
 
