@@ -1,5 +1,5 @@
 {
-  "baseUrl": "https://api.emailsherlock.com",
+  "baseUrl": "https://api.hostsherlock.com",
   "headers": {
     "x-api-key": "{{connection.apiKey}}"
   },

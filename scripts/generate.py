@@ -25,8 +25,11 @@ ERRORS = {
 }
 
 # ---------- Base ----------
+# The API host. api.emailsherlock.com still answers as an alias (EM-5738);
+# the app moved to the canonical host in review round 1 (EM-5695, EM-5698).
+API_BASE = "https://api.hostsherlock.com"
 w('base.json', {
-    "baseUrl": "https://api.emailsherlock.com",
+    "baseUrl": API_BASE,
     "headers": {"x-api-key": "{{connection.apiKey}}"},
     "response": {"error": ERRORS},
     "log": SANITIZE,
@@ -35,7 +38,7 @@ w('base.json', {
 # ---------- Connection ----------
 conn_errors = {k: v for k, v in ERRORS.items() if k in ("message", "401", "403", "429")}
 w('connections/hostsherlock/api.json', {
-    "url": "https://api.emailsherlock.com/v1/credits",
+    "url": f"{API_BASE}/v1/credits",
     "method": "GET",
     "headers": {"x-api-key": "{{parameters.apiKey}}"},
     "response": {
@@ -187,14 +190,14 @@ module('getCredits',
 KV = [{"name": "key", "type": "text", "label": "Key"}, {"name": "value", "type": "text", "label": "Value"}]
 module('makeApiCall',
     {"type": "universal", "label": "Make an API call", "description": "Performs an arbitrary authorized API call.", "crud": None},
-    {"url": "https://api.emailsherlock.com/{{replace(parameters.url, '/^//', emptystring)}}", "method": "{{parameters.method}}",
+    {"url": API_BASE + "/{{replace(parameters.url, '/^//', emptystring)}}", "method": "{{parameters.method}}",
      "qs": {"{{...}}": "{{toCollection(parameters.qs, 'key', 'value')}}"},
      "headers": {"{{...}}": "{{toCollection(parameters.headers, 'key', 'value')}}"},
      "body": "{{parameters.body}}", "type": "text",
      "response": {"output": {"body": "{{body}}", "headers": "{{headers}}", "statusCode": "{{statusCode}}"}}},
     [
         {"name": "url", "type": "text", "label": "URL", "required": True,
-         "help": "Enter a path relative to `https://api.emailsherlock.com`.\nFor example: `/v1/credits`"},
+         "help": f"Enter a path relative to `{API_BASE}`.\nFor example: `/v1/credits`"},
         {"name": "method", "type": "select", "label": "Method", "required": True, "default": "GET",
          "options": [{"label": m, "value": m} for m in ["GET", "POST", "PUT", "PATCH", "DELETE"]]},
         {"name": "headers", "type": "array", "label": "Headers", "spec": KV,

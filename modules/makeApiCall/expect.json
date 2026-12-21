@@ -4,7 +4,7 @@
     "type": "text",
     "label": "URL",
     "required": true,
-    "help": "Enter a path relative to `https://api.emailsherlock.com`.\nFor example: `/v1/credits`"
+    "help": "Enter a path relative to `https://api.hostsherlock.com`.\nFor example: `/v1/credits`"
   },
   {
     "name": "method",
