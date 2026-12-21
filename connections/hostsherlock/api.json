@@ -1,5 +1,5 @@
 {
-  "url": "https://api.emailsherlock.com/v1/credits",
+  "url": "https://api.hostsherlock.com/v1/credits",
   "method": "GET",
   "headers": {
     "x-api-key": "{{parameters.apiKey}}"

@@ -1,5 +1,5 @@
 {
-  "url": "https://api.emailsherlock.com/{{replace(parameters.url, '/^//', emptystring)}}",
+  "url": "https://api.hostsherlock.com/{{replace(parameters.url, '/^//', emptystring)}}",
   "method": "{{parameters.method}}",
   "qs": {
     "{{...}}": "{{toCollection(parameters.qs, 'key', 'value')}}"

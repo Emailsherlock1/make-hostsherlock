@@ -1,6 +1,6 @@
 # HostSherlock Email Verify for Make
 
-A Make custom app for the email verification API at `api.emailsherlock.com`
+A Make custom app for the email verification API at `api.hostsherlock.com`
 (`POST /v1/verify/single`, `POST /v1/verify/batch`, `GET /v1/credits`).
 The files here are the app's source. `npm run upload` writes them to Make
 through the Make API; pasting them into the web editor (sections 1 to 4) is the
@@ -11,7 +11,7 @@ fallback. API reference: https://www.hostsherlock.com/api/docs
 | Verify an email | Action | `POST /v1/verify/single` |
 | Verify a batch of emails | Action | `POST /v1/verify/batch` (up to 100 addresses) |
 | Get credits | Action | `GET /v1/credits` (spends no credits) |
-| Make an API call | Universal (REST) | any path under `https://api.emailsherlock.com` |
+| Make an API call | Universal (REST) | any path under `https://api.hostsherlock.com` |
 
 The connection takes one API key and checks it with `GET /v1/credits`.
 Every request sends it in the `X-API-Key` header, and the logs mask it.
