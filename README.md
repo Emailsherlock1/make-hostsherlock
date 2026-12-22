@@ -217,9 +217,10 @@ Description, if the form asks for one:
 > unknown), the reason behind it, a suggested correction for common typos, and
 > the sending domain's setup: SPF, DKIM, DMARC, MTA-STS and blocklist listings.
 >
-> - Verify an email: checks one address. Quick mode checks syntax and DNS and
->   spends no credits, Standard adds the mailbox check (1 credit), Enhanced also
->   tests for catch-all (3 credits).
+> - Verify an email: checks one address, including the mailbox. Quick and
+>   Standard are free on a paid plan; on the free plan the first 100 checks a
+>   month are free, then 1 credit each. Enhanced also tests for catch-all
+>   (3 credits on every plan, fewer for a domain known as catch-all).
 > - Verify a batch of emails: checks up to 100 addresses in one call. An address that
 >   still needs the mailbox check comes back as unknown with reason
 >   verification_pending; check it again a few seconds later with Verify an email.

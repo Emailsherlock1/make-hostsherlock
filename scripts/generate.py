@@ -103,7 +103,13 @@ RESULT_SPEC = [
 ]
 MODE = {
     "name": "mode", "type": "select", "label": "Mode", "default": "standard",
-    "help": "Quick checks syntax and DNS only and spends no credits. Standard adds the mailbox check (1 credit). Enhanced also tests for catch-all (3 credits).",
+    # Prices and behaviour as the API bills them (emailsherlockv2 docs/api.md,
+    # the credits table on /api/docs, EM-5780): Quick runs the mailbox check on
+    # a single call and skips it in a batch; past the free allowance it runs as
+    # Standard; Enhanced in a batch is billed as Standard (EM-5694).
+    "help": "Standard checks syntax, DNS and the mailbox. Quick does the same in Verify an email; in Verify a batch of emails it stops after syntax and DNS and starts no mailbox check. Enhanced also tests whether the domain accepts every address (catch-all).\n\n"
+            "Quick and Standard are free on a paid plan. On the free plan your first 100 checks a month are free, then each address costs 1 credit, and Quick runs as Standard. "
+            "Enhanced costs 3 credits per address on every plan, fewer for a domain already known to accept every address. In a batch, Enhanced runs and is billed as Standard.",
     "options": [
         {"label": "Quick", "value": "quick"},
         {"label": "Standard", "value": "standard"},
