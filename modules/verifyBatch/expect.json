@@ -19,7 +19,7 @@
     "type": "select",
     "label": "Mode",
     "default": "standard",
-    "help": "Quick checks syntax and DNS only and spends no credits. Standard adds the mailbox check (1 credit). Enhanced also tests for catch-all (3 credits).",
+    "help": "Standard checks syntax, DNS and the mailbox. Quick does the same in Verify an email; in Verify a batch of emails it stops after syntax and DNS and starts no mailbox check. Enhanced also tests whether the domain accepts every address (catch-all).\n\nQuick and Standard are free on a paid plan. On the free plan your first 100 checks a month are free, then each address costs 1 credit, and Quick runs as Standard. Enhanced costs 3 credits per address on every plan, fewer for a domain already known to accept every address. In a batch, Enhanced runs and is billed as Standard.",
     "options": [
       {
         "label": "Quick",
